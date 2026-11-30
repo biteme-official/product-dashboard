@@ -15,6 +15,7 @@ import { SkuFilterBar, SearchInput } from './SkuFilterBar';
 import { catCls } from '../utils/categoryColors';
 import type { SkuData, ChannelOpenScheduleEntry } from '../types';
 import { usePermission } from '../contexts/PermissionsContext';
+import { useSkuThumbnail } from '../hooks/useSkuThumbnail';
 
 type ViewMode = 'list' | 'gallery';
 
@@ -1270,6 +1271,7 @@ function ScheduleMemoCell({ sku, canEdit }: { sku: SkuData; canEdit: boolean }) 
 
 // ── 갤러리 카드 ──────────────────────────────────────────────────────────────
 function SkuGalleryCard({ sku, onClick }: { sku: SkuData; onClick: () => void }) {
+  const thumbUrl = useSkuThumbnail(sku.id, sku.imageUrl);
   const releaseLabel = sku.releaseDate
     ? sku.releaseDate.slice(5).replace('-', '/')
     : null;
@@ -1280,9 +1282,9 @@ function SkuGalleryCard({ sku, onClick }: { sku: SkuData; onClick: () => void })
       className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition-all text-left group w-full"
     >
       <div className="aspect-square w-full bg-gray-100 overflow-hidden relative">
-        {sku.imageUrl ? (
+        {thumbUrl ? (
           <img
-            src={sku.imageUrl}
+            src={thumbUrl}
             alt={sku.skuName}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />
