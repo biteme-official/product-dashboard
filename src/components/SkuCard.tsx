@@ -307,7 +307,7 @@ function ThumbnailSection({ skuId, imageUrl }: { skuId: string; imageUrl?: strin
   if (url) {
     return (
       <div className="rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
-        <img src={url} alt="SKU 썸네일" className="w-full aspect-square object-cover" />
+        <img src={url} alt="SKU 썸네일" className="w-full aspect-square object-contain bg-white" />
       </div>
     );
   }

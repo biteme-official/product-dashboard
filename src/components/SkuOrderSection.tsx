@@ -1286,7 +1286,7 @@ function SkuGalleryCard({ sku, onClick }: { sku: SkuData; onClick: () => void })
           <img
             src={thumbUrl}
             alt={sku.skuName}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+            className="w-full h-full object-contain bg-white group-hover:scale-105 transition-transform duration-200"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
