@@ -154,8 +154,19 @@ export function SkuFilterBar({
       if (!map.has(year)) map.set(year, []);
       map.get(year)!.push(ym);
     }
-    return [...map.entries()];
+    // 최근 연도가 위로 (연도 안의 월은 1월→12월 그대로)
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [availableMonths]);
+
+  // 연도별 접기: 기본값은 가장 최근 연도만 펼침, 나머지(예: 26년)는 접힘
+  const [yearOpenOverride, setYearOpenOverride] = useState<Record<string, boolean>>({});
+  const latestYear = monthsByYear[0]?.[0];
+  function isYearOpen(year: string) {
+    return yearOpenOverride[year] ?? year === latestYear;
+  }
+  function toggleYearOpen(year: string) {
+    setYearOpenOverride((prev) => ({ ...prev, [year]: !isYearOpen(year) }));
+  }
 
   const [monthDropdownOpen, setMonthDropdownOpen] = useState(false);
   const monthDropdownRef = useRef<HTMLDivElement>(null);
@@ -245,6 +256,8 @@ export function SkuFilterBar({
                     {monthsByYear.map(([year, months]) => {
                       const allSelected = months.every((ym) => monthFilter.has(ym));
                       const someSelected = months.some((ym) => monthFilter.has(ym));
+                      const selectedCount = months.filter((ym) => monthFilter.has(ym)).length;
+                      const open = isYearOpen(year);
                       function toggleYear() {
                         const next = new Set(monthFilter);
                         if (allSelected) months.forEach((ym) => next.delete(ym));
@@ -253,17 +266,33 @@ export function SkuFilterBar({
                       }
                       return (
                         <div key={year}>
-                          <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-gray-50 transition-colors bg-gray-50/70">
+                          <div className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-50 transition-colors bg-gray-50/70">
                             <input
                               type="checkbox"
                               checked={allSelected}
                               ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }}
                               onChange={toggleYear}
-                              className="w-3.5 h-3.5 accent-indigo-600 shrink-0"
+                              className="w-3.5 h-3.5 accent-indigo-600 shrink-0 cursor-pointer"
+                              aria-label={`${year}년 전체 선택`}
                             />
-                            <span className={`text-[11px] font-bold ${someSelected ? 'text-indigo-700' : 'text-gray-600'}`}>{year}년</span>
-                          </label>
-                          {months.map((ym) => (
+                            <button
+                              type="button"
+                              onClick={() => toggleYearOpen(year)}
+                              className="flex-1 flex items-center justify-between gap-2 text-left"
+                              aria-expanded={open}
+                            >
+                              <span className={`text-[11px] font-bold ${someSelected ? 'text-indigo-700' : 'text-gray-600'}`}>
+                                {year}년
+                                {!open && selectedCount > 0 && (
+                                  <span className="ml-1 text-[10px] font-semibold text-indigo-500">· {selectedCount}개 선택</span>
+                                )}
+                              </span>
+                              <svg className={`w-3 h-3 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </button>
+                          </div>
+                          {open && months.map((ym) => (
                             <label key={ym} className="flex items-center gap-2 pl-7 pr-3 py-1.5 cursor-pointer hover:bg-gray-50 transition-colors">
                               <input type="checkbox" checked={monthFilter.has(ym)} onChange={() => toggleMonth(ym)} className="w-3.5 h-3.5 accent-indigo-600 shrink-0" />
                               <span className={`text-[12px] ${monthFilter.has(ym) ? 'text-indigo-700 font-medium' : 'text-gray-600'}`}>{formatYearMonth(ym)}</span>
