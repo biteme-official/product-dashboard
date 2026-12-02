@@ -894,8 +894,9 @@ function getPreOpenStatus(
   for (const ch of SCHEDULE_CHANNELS) {
     const val = getVal(sku, ch);
     if (val === NONE) continue;
-    // 기타는 날짜를 직접 넣은 경우에만 판정에 넣는다(빈 값 = 기본 오픈일 따라감 → 선오픈 배지에 '기타'가 붙지 않게, 2026-12-02)
-    if (ch === '기타' && (val === null || val === undefined)) continue;
+    // 기타는 날짜나 채널명을 직접 넣은 경우에만 판정에 넣는다(둘 다 비면 기본 오픈일 따라감 → 선오픈 배지에 '기타'가 붙지 않게, 2026-12-02)
+    // 채널명만 넣고 날짜를 비운 경우(예: 롯데 팝업 = 기본 오픈일 단독 선오픈)는 직접 입력으로 본다.
+    if (ch === '기타' && (val === null || val === undefined) && !sku.channelOpenSchedule?.기타Label?.trim()) continue;
     hasActiveChannel = true;
     const effectiveDateStr = (val !== null && val !== undefined) ? val : baseDate;
     const effectiveObj = toDateObj(effectiveDateStr);
