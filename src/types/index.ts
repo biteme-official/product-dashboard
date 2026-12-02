@@ -235,6 +235,11 @@ export interface SkuData {
   skuName: string;
   skuType: SkuType;
   releaseDate: string;              // 'YYYY-MM-DD'
+  /**
+   * Product에서 고쳐 CPO로 보낸(productSync) 값과 보낸 시각 — 다른 탭이 "아직 CPO 병합 전" 옛 값으로
+   * 되돌려 쓰지 않도록 sku 문서에 함께 남긴다(useCpoFieldSync 참고). 병합 후에도 지우지 않음(무해).
+   */
+  cpoEditPending?: Partial<Record<'releaseDate', { value: string; at: string }>>;
   arrivalDate?: string;             // 입고예정일
   shootingDate?: string;            // 촬영예정일
   price: number;
