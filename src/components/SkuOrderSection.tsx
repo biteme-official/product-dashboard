@@ -881,7 +881,7 @@ function toDateObj(dateStr: string | null | undefined): Date | null {
 function getPreOpenStatus(
   sku: SkuData,
   getVal: (sku: SkuData, ch: ScheduleChannel) => string | null | undefined,
-): 'none' | 'simultaneous' | 'kitta-first' | { channel: ScheduleChannel; date: string }[] {
+): 'none' | 'simultaneous' | { channel: ScheduleChannel; date: string }[] {
   const baseDate = sku.releaseDate;
   const baseObj = toDateObj(baseDate);
   if (!baseObj) return 'none';
@@ -889,11 +889,13 @@ function getPreOpenStatus(
   let hasActiveChannel = false;
   const earlyChannels: { channel: ScheduleChannel; date: string }[] = [];
   const sameDayChannels: { channel: ScheduleChannel; date: string }[] = [];
-  let hasLateChannel = false;
+  const lateChannels: { channel: ScheduleChannel; date: string }[] = [];
 
   for (const ch of SCHEDULE_CHANNELS) {
     const val = getVal(sku, ch);
     if (val === NONE) continue;
+    // 기타는 날짜를 직접 넣은 경우에만 판정에 넣는다(빈 값 = 기본 오픈일 따라감 → 선오픈 배지에 '기타'가 붙지 않게, 2026-12-02)
+    if (ch === '기타' && (val === null || val === undefined)) continue;
     hasActiveChannel = true;
     const effectiveDateStr = (val !== null && val !== undefined) ? val : baseDate;
     const effectiveObj = toDateObj(effectiveDateStr);
@@ -901,7 +903,7 @@ function getPreOpenStatus(
     if (effectiveObj < baseObj) {
       earlyChannels.push({ channel: ch, date: effectiveDateStr });
     } else if (effectiveObj > baseObj) {
-      hasLateChannel = true;
+      lateChannels.push({ channel: ch, date: effectiveDateStr });
     } else {
       sameDayChannels.push({ channel: ch, date: effectiveDateStr });
     }
@@ -919,8 +921,12 @@ function getPreOpenStatus(
   }
   // 기본 오픈일 = 실제 첫 오픈일로 두고 나머지 채널을 늦게 잡은 경우(2026-12-02) → 기본 오픈일에 여는 채널이 선오픈.
   // 예전엔 선오픈하려면 기본 오픈일을 늦은 쪽(2월)으로 둬야 해서 1월 선오픈 SKU가 2월 오픈월로 분류됐다.
-  if (hasLateChannel && sameDayChannels.length > 0) return sameDayChannels;
-  if (hasLateChannel) return 'kitta-first'; // 모든 채널이 기본 오픈일보다 늦음 → 기타가 최초 오픈
+  if (lateChannels.length > 0 && sameDayChannels.length > 0) return sameDayChannels;
+  // 모든 채널이 기본 오픈일보다 늦음 → 그중 가장 빠른 날짜의 채널이 선오픈
+  if (lateChannels.length > 0) {
+    const first = lateChannels.reduce((m, c) => (c.date < m ? c.date : m), lateChannels[0].date);
+    return lateChannels.filter((c) => c.date === first);
+  }
   return 'simultaneous';
 }
 
@@ -1087,13 +1093,6 @@ function ChannelScheduleTable({ skus, onNavigateToSku }: { skus: SkuData[]; onNa
                       return (
                         <span className="text-[11px] font-medium px-2 py-0.5 rounded-full border bg-gray-100 text-gray-600 border-gray-200">
                           동시오픈
-                        </span>
-                      );
-                    }
-                    if (status === 'kitta-first') {
-                      return (
-                        <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${SCHEDULE_CH_CLS['기타']}`}>
-                          기타
                         </span>
                       );
                     }
