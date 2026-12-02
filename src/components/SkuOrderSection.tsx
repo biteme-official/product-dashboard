@@ -922,9 +922,12 @@ function getPreOpenStatus(
   }
   // 기본 오픈일 = 실제 첫 오픈일로 두고 나머지 채널을 늦게 잡은 경우(2026-12-02) → 기본 오픈일에 여는 채널이 선오픈.
   // 예전엔 선오픈하려면 기본 오픈일을 늦은 쪽(2월)으로 둬야 해서 1월 선오픈 SKU가 2월 오픈월로 분류됐다.
-  if (lateChannels.length > 0 && sameDayChannels.length > 0) return sameDayChannels;
+  // 단, 늦은 채널이 B2B·글로벌뿐이면 동시오픈 — B2B는 전략적으로 1~2주 뒤에 여는 경우가 많아 나머지가 전부 선오픈으로 뜨는 걸 막는다
+  // (CPO [선오픈] 표시가 B2B·글로벌을 판정에서 빼는 것과 같은 취지, 2026-12-02)
+  const hasLateB2c = lateChannels.some((c) => c.channel !== 'B2B' && c.channel !== '글로벌');
+  if (hasLateB2c && sameDayChannels.length > 0) return sameDayChannels;
   // 모든 채널이 기본 오픈일보다 늦음 → 그중 가장 빠른 날짜의 채널이 선오픈
-  if (lateChannels.length > 0) {
+  if (lateChannels.length > 0 && sameDayChannels.length === 0) {
     const first = lateChannels.reduce((m, c) => (c.date < m ? c.date : m), lateChannels[0].date);
     return lateChannels.filter((c) => c.date === first);
   }
