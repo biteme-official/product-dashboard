@@ -143,7 +143,8 @@ function App() {
   const [listCatFilter, setListCatFilter] = useState<Set<string>>(new Set());
   const [listBrandFilter, setListBrandFilter] = useState<Set<string>>(new Set());
   const [listMonthFilter, setListMonthFilter] = useState<Set<string>>(new Set());
-  const [excludeOpenComplete, setExcludeOpenComplete] = useState(false);
+  // LIST VIEW · 채널별 오픈일정도 [오픈/완료 제외] 기본 켜짐(2026-12-02) — 끄면 이 세션 동안 꺼진 채 유지
+  const [excludeOpenComplete, setExcludeOpenComplete] = useSessionState('app:listExcludeOpenComplete', true);
   // 채널 목표량은 [오픈/완료 제외]가 기본 켜짐 — 끄면 이 세션 동안 꺼진 채 유지 (다른 서브탭과 별도)
   const [ctExcludeOpenComplete, setCtExcludeOpenComplete] = useSessionState('app:ctExcludeOpenComplete', true);
   const isChannelTarget = projectionSubTab === 'channel-target';
