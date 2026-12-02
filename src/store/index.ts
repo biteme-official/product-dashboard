@@ -613,7 +613,8 @@ export const useStore = create<AppState & StoreActions>((set, get) => ({
   activeCategory: readSession<Category>('store:activeCategory', '의류'),
   activeBrand: readSession<Brand | '전체'>('store:activeBrand', '전체'),
   isListView: readSession<boolean>('store:isListView', false),
-  excludeOpenCompletePm: readSession<boolean>('store:excludeOpenCompletePm', false),
+  // SKU 리스트 [오픈/완료 제외] 기본 켜짐(2026-12-02)
+  excludeOpenCompletePm: readSession<boolean>('store:excludeOpenCompletePm', true),
   skus: [],
 
   setActiveCategory: (category) => {
