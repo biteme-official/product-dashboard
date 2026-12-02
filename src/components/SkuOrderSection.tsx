@@ -888,6 +888,7 @@ function getPreOpenStatus(
 
   let hasActiveChannel = false;
   const earlyChannels: { channel: ScheduleChannel; date: string }[] = [];
+  const sameDayChannels: { channel: ScheduleChannel; date: string }[] = [];
   let hasLateChannel = false;
 
   for (const ch of SCHEDULE_CHANNELS) {
@@ -901,6 +902,8 @@ function getPreOpenStatus(
       earlyChannels.push({ channel: ch, date: effectiveDateStr });
     } else if (effectiveObj > baseObj) {
       hasLateChannel = true;
+    } else {
+      sameDayChannels.push({ channel: ch, date: effectiveDateStr });
     }
   }
 
@@ -914,6 +917,9 @@ function getPreOpenStatus(
     });
     return earlyChannels;
   }
+  // 기본 오픈일 = 실제 첫 오픈일로 두고 나머지 채널을 늦게 잡은 경우(2026-12-02) → 기본 오픈일에 여는 채널이 선오픈.
+  // 예전엔 선오픈하려면 기본 오픈일을 늦은 쪽(2월)으로 둬야 해서 1월 선오픈 SKU가 2월 오픈월로 분류됐다.
+  if (hasLateChannel && sameDayChannels.length > 0) return sameDayChannels;
   if (hasLateChannel) return 'kitta-first'; // 모든 채널이 기본 오픈일보다 늦음 → 기타가 최초 오픈
   return 'simultaneous';
 }
