@@ -1025,7 +1025,7 @@ export const useStore = create<AppState & StoreActions>((set, get) => ({
   },
 
   persistSku: async (id) => {
-    const sku = get().skus.find((s) => s.id === id);
+    let sku = get().skus.find((s) => s.id === id);
     if (!sku) return;
     if (skuListenerDead) {
       console.warn('[persistSku] 실시간 구독이 끊긴 탭 — 저장 생략(새로고침 필요)', id);
@@ -1087,6 +1087,15 @@ export const useStore = create<AppState & StoreActions>((set, get) => ({
         writeProductSyncFields(id, syncPatch).catch((err) =>
           console.error('[persistSku] CPO productSync 기록 실패:', id, err),
         );
+        // 다른 탭 보호 표식: CPO 병합(수 초~)까지 다른 Product 탭은 아직 옛 CPO 값을 보고 있어서
+        // 방금 고친 오픈일을 옛 값으로 되돌려 쓰던 문제(2026-12-02 확인, "오픈일 바꾸면 튕김").
+        // markLocalFieldEdit은 이 탭 메모리에만 있으므로 sku 문서에도 같이 남긴다 — 같은 write로 저장됨.
+        if (syncPatch.releaseDate !== undefined) {
+          const cpoEditPending = { ...(sku.cpoEditPending ?? {}), releaseDate: { value: syncPatch.releaseDate, at: new Date().toISOString() } };
+          sku = { ...sku, cpoEditPending };
+          const updatedSku = sku;
+          set({ skus: get().skus.map((s) => (s.id === id ? updatedSku : s)) });
+        }
       }
     }
 

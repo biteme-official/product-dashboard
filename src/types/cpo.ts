@@ -61,6 +61,8 @@ export interface CpoProject {
   status: CpoProjectStatus;
   planningManagerIds: string[];
   thumbnailUrl?: string;
+  /** CPO 문서 마지막 수정 시각(ISO) — productSync 병합 때도 갱신됨 */
+  updatedAt?: string;
 }
 
 export interface CpoUser {

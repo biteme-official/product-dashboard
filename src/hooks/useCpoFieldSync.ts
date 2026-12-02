@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useStore } from '../store';
-import { useCpoSync, isLocalFieldEditPending, SYNCED_FIELDS } from '../store/cpoSync';
+import { useCpoSync, isLocalFieldEditPending, SYNCED_FIELDS, type SyncedField } from '../store/cpoSync';
+import type { SkuData } from '../types';
 import { useSyncCooldown } from './useSyncCooldown';
 
 /**
@@ -16,6 +17,21 @@ import { useSyncCooldown } from './useSyncCooldown';
  * isLocalFieldEditPending이 "CPO 값이 우리가 보낸 값과 실제로 같아질 때까지" 스킵해준다
  * (고정된 유예 시간이 아니라 값 기준 — 자세한 이유는 store/cpoSync.ts 참고).
  */
+/**
+ * 다른 탭(또는 다른 사람)이 Product에서 방금 고쳐 CPO로 보낸 값인지 — 그 탭의 markLocalFieldEdit은
+ * 이 탭에서 안 보이므로 sku 문서의 cpoEditPending 표식으로 판단한다.
+ * 표식 값 == 지금 로컬 값이고, CPO 문서가 표식 이후로 수정된 적이 없으면(=CPO가 아직 병합 전) 기다린다.
+ * CPO에서 그 뒤에 직접 고쳤으면 updatedAt이 더 새것이라 CPO 값을 반영한다.
+ */
+export function isOtherTabEditPending(
+  sku: SkuData, field: SyncedField, localVal: string, cpoUpdatedAt: string | undefined,
+): boolean {
+  if (field !== 'releaseDate') return false;
+  const pending = sku.cpoEditPending?.releaseDate;
+  if (!pending || pending.value !== localVal) return false;
+  return (cpoUpdatedAt ?? '') < pending.at;
+}
+
 export function useCpoFieldSync(): void {
   const skus = useStore((s) => s.skus);
   const cpoProjects = useCpoSync((s) => s.cpoProjects);
@@ -39,6 +55,7 @@ export function useCpoFieldSync(): void {
         if (field === 'skuName' && cpoVal.trim() === '') continue;
         if (cpoVal === localVal) continue;
         if (isLocalFieldEditPending(sku.id, field, cpoVal)) continue;
+        if (isOtherTabEditPending(sku, field, localVal, cpo.updatedAt)) continue;
         patch[field] = cpoVal;
       }
       if (Object.keys(patch).length === 0) return;
